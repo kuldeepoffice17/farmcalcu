@@ -17,16 +17,36 @@ class FarmerController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index()
-    {
-        if (Auth::user()->role === 'admin') {
-            $farmers = Farmer::with('user')->latest()->get();
-        } else {
-            $farmers = Farmer::where('user_id', Auth::id())->latest()->get();
-        }
+    // public function index()
+    // {
+    //     if (Auth::user()->role === 'admin') {
+    //         $farmers = Farmer::with('user')->latest()->get();
+    //     } else {
+    //         $farmers = Farmer::where('user_id', Auth::id())->latest()->get();
+    //     }
         
-        return view('dashboard', compact('farmers'));
+    //     return view('dashboard', compact('farmers'));
+    // }
+    public function index(Request $request)
+{
+    $sort = $request->get('sort', 'latest');
+    
+    $query = Farmer::with('user');
+    
+    if (Auth::user()->role !== 'admin') {
+        $query->where('user_id', Auth::id());
     }
+    
+    if ($sort === 'oldest') {
+        $query->orderBy('created_at', 'asc');
+    } else {
+        $query->orderBy('created_at', 'desc');
+    }
+    
+    $farmers = $query->get();
+    
+    return view('dashboard', compact('farmers'));
+}
 
     public function store(Request $request)
     {
